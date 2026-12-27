@@ -599,6 +599,8 @@ void Bar::ApplyRemoteDropFiles(const std::wstring& key, const std::vector<std::w
 
 void Bar::WatchPointer()
 {
+    if (taskView_.active)
+        return;
     if (!covered_ || !visible_) {
         edgeDwell_.Reset();
         KillTimer(input_, kPointerTimer);

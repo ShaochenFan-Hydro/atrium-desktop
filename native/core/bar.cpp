@@ -305,6 +305,7 @@ void Bar::OnTaskbarCreated()
 
 void Bar::SetDesktopBackdropPaused(bool paused)
 {
+    paused = paused || taskView_.active;
     if (desktopBackdropPaused_.exchange(paused, std::memory_order_acq_rel) != paused)
         WakeRender();
 }
@@ -691,6 +692,12 @@ void Bar::OnWindowVisibility(HWND window, bool shown)
 {
     if (g_bars.empty())
         return;
+    // Foreground can arrive before the full-screen XAML window becomes visible.
+    if (shown && window == GetForegroundWindow()) {
+        wchar_t cls[64]{};
+        if (GetClassNameW(window, cls, ARRAYSIZE(cls)) && IsTaskViewClass(cls))
+            ForVisibleBars([window](Bar& bar) { bar.QueueWindowMove(window); });
+    }
     if (shown ? g_flyouts.Show(window, GetForegroundWindow()) : g_flyouts.Hide(window))
         ForVisibleBars([](Bar& bar) { bar.UpdateAutoHide(); });
 }
@@ -787,18 +794,20 @@ bool Bar::RevealOverGame()
 
 void Bar::UpdateAutoHide()
 {
-    const bool menuOverBar = visible_ && g_flyouts.Overlaps(BarRect());
-    const bool tuck = visible_ && (menuOverBar || (covered_ && !revealed_));
-    if (tuck == tucked_)
+    const bool shellOverBar = visible_ && (taskView_.active || g_flyouts.Overlaps(BarRect()));
+    const bool tuck = visible_ && (shellOverBar || (covered_ && !revealed_));
+    if (tuck != tucked_) {
+        tucked_ = scene_.tucked = tuck;
+        onTuckChanged();
+        onDropLayoutChanged();
+    } else if (!taskView_.active || !tuck || slidOut_) {
         return;
-    tucked_ = scene_.tucked = tuck;
-    onTuckChanged();
-    onDropLayoutChanged();
+    } // Task View can interrupt a slide already in progress.
     if (tuck) {
         HideTooltip();
         SetRegion(false);
-        if (menuOverBar && appliedVisible_) {
-            // The menu is already interactive. Don't let the input window eat a
+        if (shellOverBar && appliedVisible_) {
+            // The shell is already interactive. Don't let the input window eat a
             // click during the slide-out animation.
             KillTimer(input_, kSlideTimer);
             slidOut_ = true;

@@ -6,6 +6,7 @@
 #include "shell/uu_session.h"
 #include "shell/system_chrome.h"
 #include "shell/task_model.h"
+#include "shell/task_view.h"
 #include "shell/task_split.h"
 #include "ui/notification_layout.h"
 #include "ui/desktop_widgets.h"
@@ -1290,6 +1291,36 @@ TEST(DisplaySettingsTest, IgnoreTopmostOverlayWindowPolicy)
     EXPECT_FALSE(ShouldIgnoreTopmostOverlayWindow(L"SnippingOverlay", WS_OVERLAPPEDWINDOW, WS_EX_TOPMOST, true, true));
 }
 
+TEST(DisplaySettingsTest, TaskViewRequiresFullScreenShellAndBoundsFocusHandoff)
+{
+    constexpr auto xaml = L"XamlExplorerHostIslandWindow";
+    constexpr auto bridge = L"XamlExplorerHostIslandWindow_WASDK";
+    TaskViewFocus view;
+    view.Update(bridge, true, false, true, 0);
+    EXPECT_FALSE(view.active);
+    view.Update(xaml, false, true, false, 1);
+    EXPECT_FALSE(view.active);
+    view.Update(xaml, true, false, false, 2);
+    EXPECT_FALSE(view.active);
+    view.Update(L"CabinetWClass", true, true, false, 3);
+    EXPECT_FALSE(view.active);
+    view.Update(xaml, true, true, false, 4);
+    EXPECT_TRUE(view.active);
+    view.Update(bridge, true, false, true, 100);
+    view.Update(bridge, true, false, true, 780);
+    EXPECT_TRUE(view.active);
+    view.Update(bridge, true, false, true, 1001);
+    EXPECT_FALSE(view.active);
+    view.Update(L"MultitaskingViewFrame", true, true, false, 1100);
+    EXPECT_TRUE(view.active);
+    view.Update(bridge, true, false, true, 1120);
+    view.Update(xaml, true, true, false, 1200);
+    EXPECT_TRUE(view.active);
+    EXPECT_EQ(view.handoffUntil, 0u);
+    view.Update(L"Progman", true, true, false, 1220);
+    EXPECT_FALSE(view.active);
+}
+
 TEST(DisplaySettingsTest, WidgetStackingShellSurfacesAndEditHost)
 {
     const RECT mon1{0, 0, 2560, 1440};
@@ -1311,6 +1342,7 @@ TEST(DisplaySettingsTest, WidgetStackingShellSurfacesAndEditHost)
              L"Windows.UI.Core.CoreWindow",
              L"ApplicationFrameWindow",
              L"XamlExplorerHostIslandWindow",
+             L"XamlExplorerHostIslandWindow_WASDK",
              L"TopLevelWindowForOverflowXamlIsland",
              L"Xaml_WindowedPopupClass",
              L"ForegroundStaging",

@@ -133,6 +133,24 @@ TrayAction GuardTrayTaskbar(HWND visual, HWND input, HWND tray, bool trayOver, b
     return TrayAction::None;
 }
 
+void UpdateTaskViewFocus(TaskViewFocus& view, HMONITOR monitor)
+{
+    HWND fg = GetForegroundWindow();
+    wchar_t cls[64]{};
+    if (!monitor || !fg || !GetClassNameW(fg, cls, ARRAYSIZE(cls)) || !IsTaskViewClass(cls)) {
+        view = {};
+        return;
+    }
+    DWORD pid = 0, shell = 0;
+    HWND desktop = GetShellWindow();
+    RECT bounds{};
+    const bool host = desktop && GetWindowThreadProcessId(desktop, &shell) && GetWindowThreadProcessId(fg, &pid) && pid == shell && IsWindowVisible(fg) &&
+                      !IsIconic(fg) && !IsCloakedWindow(fg) && GetWindowRect(fg, &bounds);
+    const bool full =
+        host && (GetWindowLongPtrW(fg, GWL_EXSTYLE) & WS_EX_TOPMOST) && MonitorFromWindow(fg, MONITOR_DEFAULTTONULL) == monitor && CoversMonitor(fg, bounds);
+    view.Update(cls, host, full, IsRectEmpty(&bounds) != FALSE, GetTickCount64());
+}
+
 bool ExclusiveD3dInFront(HMONITOR monitor)
 {
     HWND fg = GetForegroundWindow();
@@ -336,6 +354,14 @@ void Bar::UpdateCover()
     const bool thisMonitorGame = GameInFront(hmonitor_);
     const bool anyGame =
         thisMonitorGame || std::ranges::any_of(displays_, [this](const DisplayInfo& d) { return d.monitor != hmonitor_ && GameInFront(d.monitor); });
+    const bool wasTaskView = taskView_.active;
+    UpdateTaskViewFocus(taskView_, visible_ ? hmonitor_ : nullptr);
+    if (wasTaskView != taskView_.active) {
+        Log(L"bar: Task View %s", taskView_.active ? L"entered" : L"left");
+        revealed_ = revealedOverGame_ = false;
+        edgeDwell_.Reset();
+        leftAt_ = 0;
+    }
     SetDesktopBackdropPaused(anyGame);
     if (!visible_) {
         covered_ = revealed_ = revealedOverGame_ = false;

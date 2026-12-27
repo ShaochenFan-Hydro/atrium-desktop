@@ -26,6 +26,7 @@
 #include "settings.h"
 #include "shell/drop_paths.h"
 #include "shell/task_model.h"
+#include "shell/task_view.h"
 #include "shell/displays.h"
 #include "shell/taskbar_audio.h"
 #include "taskbar_volume_gesture.h"
@@ -474,6 +475,7 @@ private:
     // Auto-hide: `covered_` by a maximized or full-screen app, `revealed_` by
     // the pointer; `tucked_` slides the bar off the screen, after which its
     // windows are hidden (`slidOut_`).
+    TaskViewFocus taskView_;
     bool aside_ = false;
     bool covered_ = false, revealed_ = false, revealedOverGame_ = false, tucked_ = false, slidOut_ = false;
     EdgeDwellState edgeDwell_;
