@@ -1293,28 +1293,28 @@ TEST(DisplaySettingsTest, IgnoreTopmostOverlayWindowPolicy)
 
 TEST(DisplaySettingsTest, TaskViewRequiresFullScreenShellAndBoundsFocusHandoff)
 {
-    constexpr auto xaml = L"XamlExplorerHostIslandWindow";
-    constexpr auto bridge = L"XamlExplorerHostIslandWindow_WASDK";
+    constexpr auto kXaml = L"XamlExplorerHostIslandWindow";
+    constexpr auto kBridge = L"XamlExplorerHostIslandWindow_WASDK";
     TaskViewFocus view;
-    view.Update(bridge, true, false, true, 0);
+    view.Update(kBridge, true, false, true, 0);
     EXPECT_FALSE(view.active);
-    view.Update(xaml, false, true, false, 1);
+    view.Update(kXaml, false, true, false, 1);
     EXPECT_FALSE(view.active);
-    view.Update(xaml, true, false, false, 2);
+    view.Update(kXaml, true, false, false, 2);
     EXPECT_FALSE(view.active);
     view.Update(L"CabinetWClass", true, true, false, 3);
     EXPECT_FALSE(view.active);
-    view.Update(xaml, true, true, false, 4);
+    view.Update(kXaml, true, true, false, 4);
     EXPECT_TRUE(view.active);
-    view.Update(bridge, true, false, true, 100);
-    view.Update(bridge, true, false, true, 780);
+    view.Update(kBridge, true, false, true, 100);
+    view.Update(kBridge, true, false, true, 780);
     EXPECT_TRUE(view.active);
-    view.Update(bridge, true, false, true, 1001);
+    view.Update(kBridge, true, false, true, 1001);
     EXPECT_FALSE(view.active);
     view.Update(L"MultitaskingViewFrame", true, true, false, 1100);
     EXPECT_TRUE(view.active);
-    view.Update(bridge, true, false, true, 1120);
-    view.Update(xaml, true, true, false, 1200);
+    view.Update(kBridge, true, false, true, 1120);
+    view.Update(kXaml, true, true, false, 1200);
     EXPECT_TRUE(view.active);
     EXPECT_EQ(view.handoffUntil, 0u);
     view.Update(L"Progman", true, true, false, 1220);
